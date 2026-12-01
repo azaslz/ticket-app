@@ -11,7 +11,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // 役職チェック：ルートに ->middleware('position:企業') と書いて使う（App\Http\Middleware\EnsurePosition）
+        $middleware->alias([
+            'position' => \App\Http\Middleware\EnsurePosition::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

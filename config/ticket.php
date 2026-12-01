@@ -21,4 +21,7 @@ return [
     'login_max_attempts' => (int) env('LOGIN_MAX_ATTEMPTS', 5),
     'login_lock_minutes' => (int) env('LOGIN_LOCK_MINUTES', 15),
 
+    // マイファンクラブ：加入したときの有効期限（加入日から何か月か。JOINFC.Joinfc_limit に入る）
+    'fanclub_months' => (int) env('FANCLUB_MONTHS', 12),
+
 ];

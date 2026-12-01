@@ -137,4 +137,29 @@ class DummyData
             ['Acount_id' => 2, 'Email_id' => 6, 'Apply_id' => 7, 'Email_status' => '未読', 'Email_day' => $at(1, '12:00'), 'Email_title' => null, 'Email_text' => null],  // 他人（表示されないこと）
         ];
     }
+
+    /** FANCLUB（マイファンクラブ用） */
+    public static function fanclubs(): array
+    {
+        return [
+            ['Fanclub_id' => 1, 'Fanclub_name' => 'Moonlight'],
+            ['Fanclub_id' => 2, 'Fanclub_name' => 'Sora Official'],
+            ['Fanclub_id' => 3, 'Fanclub_name' => 'Atelier 27'],
+        ];
+    }
+
+    /**
+     * JOINFC（加入済みファンクラブ）
+     * Joinfc_limit は DB で必須（NOT NULL）なので、有効期限の日付を必ず入れる
+     */
+    public static function joinfcs(): array
+    {
+        $day = fn (int $offset) => today()->addDays($offset)->format('Y-m-d');
+
+        return [
+            ['Acount_id' => 1, 'Fanclub_id' => 1, 'Joinfc_join_day' => $day(-60),  'Joinfc_limit' => $day(305), 'Joinfc_status' => '加入中'],
+            ['Acount_id' => 1, 'Fanclub_id' => 3, 'Joinfc_join_day' => $day(-400), 'Joinfc_limit' => $day(-35), 'Joinfc_status' => '加入中'],  // 期限切れ（表示されないこと）
+            ['Acount_id' => 2, 'Fanclub_id' => 2, 'Joinfc_join_day' => $day(-10),  'Joinfc_limit' => $day(355), 'Joinfc_status' => '加入中'],  // 他人（表示されないこと）
+        ];
+    }
 }

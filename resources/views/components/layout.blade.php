@@ -40,9 +40,53 @@
 </head>
 <body class="min-h-screen">
 
+    {{-- ── メニューの中身（ログイン状態・役職で切り替え） ──
+         ・ルートがまだ無い画面は自動で非表示。担当者が下のルート名でルートを作ると自動で出る
+         ・項目を足すときは $add('表示名', 'ルート名', '現在地として光らせるルートのパターン') を1行足す --}}
+    @php
+        $loggedIn  = session()->has('acount_id');
+        $position  = session('position_name');
+        $menuItems = [['label' => 'トップ', 'url' => url('/'), 'active' => request()->is('/')]];
+        $add = function (string $label, string $route, array|string|null $active = null) use (&$menuItems) {
+            if (Route::has($route)) {
+                $menuItems[] = [
+                    'label'  => $label,
+                    'url'    => route($route),
+                    'active' => request()->routeIs(...(array) ($active ?? $route)),
+                ];
+            }
+        };
+
+        if (!$loggedIn) {
+            $add('イベント一覧', 'events.index', 'events.*');
+            $add('ログイン', 'login');
+            $add('アカウント登録', 'register');
+        } elseif ($position === '企業') {
+            $add('企業ページ', 'company.index', 'company.*');
+        } elseif ($position === '管理者') {
+            $add('管理者ページ', 'admin.index', 'admin.*');
+        } else {
+            $add('イベント一覧', 'events.index', 'events.*');
+            $add('マイページ', 'mypage');
+            $add('マイチケット', 'myticket.index', ['myticket.*', 'myqr.*']);
+            $add('マイメール', 'mymail.index', 'mymail.*');
+            $add('マイファンクラブ', 'myfanclub.index', ['myfanclub.*', 'fanclub.*']);
+            $add('パスワード変更', 'password.change', 'password.*');
+        }
+    @endphp
+
     {{-- ── ヘッダー ── --}}
     <header class="sticky top-0 z-10 border-b border-line bg-surface/90 backdrop-blur">
         <div class="relative mx-auto flex h-16 max-w-6xl items-center justify-center px-4">
+            {{-- 左端：メニューボタン --}}
+            <button type="button" data-menu-open
+                    class="absolute left-4 rounded-full p-1 text-muted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-primary"
+                    aria-label="メニューを開く" aria-controls="site-menu" aria-expanded="false" title="メニュー">
+                <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                    <path d="M4 7h16M4 12h16M4 17h16"/>
+                </svg>
+            </button>
+
             <a href="{{ url('/') }}" class="flex items-center gap-2 text-ink">
                 {{-- チケット型のロゴマーク --}}
                 <svg class="h-5 w-5 text-primary" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -51,7 +95,7 @@
                 <span class="text-base font-bold tracking-[0.2em]">TICKET HUB</span>
             </a>
 
-            {{-- 右側のボタン（マイメール・マイページ） --}}
+            {{-- 右端：マイメール・マイページ --}}
             <div class="absolute right-4 flex items-center gap-1">
                 <a href="{{ Route::has('mymail.index') ? route('mymail.index') : '#' }}"
                    class="rounded-full p-1 transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-primary {{ request()->routeIs('mymail.*') ? 'text-primary' : 'text-muted' }}"
@@ -72,6 +116,46 @@
             </div>
         </div>
     </header>
+
+    {{-- ── メニュー（左から出るパネル） ── --}}
+    <dialog id="site-menu" aria-label="メニュー"
+            class="m-0 h-dvh max-h-dvh w-72 max-w-full bg-surface p-0 text-ink shadow-xl backdrop:bg-ink/40">
+        <div class="flex h-full flex-col">
+            <div class="flex h-16 items-center justify-between border-b border-line px-4">
+                <span class="text-sm text-muted">{{ $loggedIn ? session('acount_name') . ' さん' : 'ゲスト' }}</span>
+                <button type="button" data-menu-close
+                        class="rounded-full p-1 text-muted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-primary"
+                        aria-label="メニューを閉じる">
+                    <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                        <path d="M6 6l12 12M18 6L6 18"/>
+                    </svg>
+                </button>
+            </div>
+
+            <nav class="flex-1 overflow-y-auto py-2" aria-label="サイト内メニュー">
+                <ul>
+                    @foreach ($menuItems as $item)
+                        <li>
+                            <a href="{{ $item['url'] }}" @if ($item['active']) aria-current="page" @endif
+                               class="block px-5 py-3 text-sm transition-colors hover:bg-page focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary {{ $item['active'] ? 'bg-primary-light font-bold text-primary' : 'text-ink' }}">
+                                {{ $item['label'] }}
+                            </a>
+                        </li>
+                    @endforeach
+                </ul>
+            </nav>
+
+            @if ($loggedIn && Route::has('logout'))
+                <form method="POST" action="{{ route('logout') }}" class="border-t border-line p-3">
+                    @csrf
+                    <button type="submit"
+                            class="w-full rounded-md px-3 py-2 text-left text-sm text-danger transition-colors hover:bg-danger-light focus-visible:outline-2 focus-visible:outline-primary">
+                        ログアウト
+                    </button>
+                </form>
+            @endif
+        </div>
+    </dialog>
 
     {{-- ── コンテンツ ── --}}
     <div class="mx-auto {{ $container }} px-4 py-8
@@ -111,5 +195,20 @@
             {{ $slot }}
         </main>
     </div>
+    <script>
+        // メニューの開閉（Esc キーと、パネルの外側クリックでも閉じる）
+        (function () {
+            const menu = document.getElementById('site-menu');
+            const openButton = document.querySelector('[data-menu-open]');
+            if (!menu || !openButton) return;
+            openButton.addEventListener('click', function () {
+                menu.showModal();
+                openButton.setAttribute('aria-expanded', 'true');
+            });
+            menu.querySelector('[data-menu-close]').addEventListener('click', function () { menu.close(); });
+            menu.addEventListener('click', function (e) { if (e.target === menu) menu.close(); });
+            menu.addEventListener('close', function () { openButton.setAttribute('aria-expanded', 'false'); });
+        })();
+    </script>
 </body>
 </html>
